@@ -15,7 +15,7 @@ A custom Home Assistant integration that connects to the **[Feishin](https://git
 ## Prerequisites
 
 1. Open **Feishin** on your desktop.
-2. Go to **Settings → General → Remote Control**.
+2. Go to **Settings → Window → Remote**.
 3. Enable **Remote Control**, note the **Port** (default `4333`), and optionally set a **Username** and **Password**.
 
 ## Installation
