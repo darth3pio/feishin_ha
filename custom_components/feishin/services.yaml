@@ -1,0 +1,99 @@
+play_media:
+  name: Play media
+  description: Play or enqueue a track, album, or playlist in Feishin.
+  target:
+    entity:
+      integration: feishin
+      domain: media_player
+  fields:
+    media_type:
+      name: Media Type
+      description: Type of media item to play.
+      required: true
+      selector:
+        select:
+          options:
+            - label: Track
+              value: track
+            - label: Album
+              value: album
+            - label: Playlist
+              value: playlist
+    media_id:
+      name: Media ID
+      description: The Feishin/Navidrome/Jellyfin ID of the item.
+      required: true
+      example: "4821"
+      selector:
+        text:
+    play_type:
+      name: Play Mode
+      description: How Feishin should handle the playback queue.
+      required: false
+      default: now
+      selector:
+        select:
+          options:
+            - label: Play Now (Replace Queue)
+              value: now
+            - label: Shuffle Now
+              value: shuffle
+            - label: Play Next
+              value: next
+            - label: Shuffle Next
+              value: nextShuffle
+            - label: Add to End of Queue
+              value: last
+            - label: Shuffle to End of Queue
+              value: lastShuffle
+
+remove_from_queue:
+  name: Remove from queue
+  description: Remove a single track from the Feishin queue by its queue uniqueId.
+  target:
+    entity:
+      integration: feishin
+      domain: media_player
+  fields:
+    unique_id:
+      name: Queue Item Unique ID
+      description: The uniqueId of the queue item to remove.
+      required: true
+      example: "abc123def456"
+      selector:
+        text:
+
+reorder_queue:
+  name: Reorder queue
+  description: Move a queued track relative to another track in the Feishin queue.
+  target:
+    entity:
+      integration: feishin
+      domain: media_player
+  fields:
+    unique_id:
+      name: Queue Item Unique ID
+      description: The uniqueId of the queue item to move.
+      required: true
+      example: "JCWfN4bYTAhBLup3Eribv"
+      selector:
+        text:
+    target_unique_id:
+      name: Target Unique ID
+      description: The uniqueId of the destination queue item.
+      required: true
+      example: "7sHiHMtXvG3h60u4CyIDs"
+      selector:
+        text:
+    edge:
+      name: Edge
+      description: Place the moved track above (top) or below (bottom) the target item.
+      required: false
+      default: "top"
+      selector:
+        select:
+          options:
+            - label: Above target (top)
+              value: "top"
+            - label: Below target (bottom)
+              value: "bottom"
