@@ -1,6 +1,10 @@
 {
   "domain": "feishin",
   "name": "Feishin Remote",
+  "categories": [
+    "media_entertainment.music_radio_services",
+    "buttons_remotes"
+  ],
   "codeowners": ["@darth3pio"],
   "config_flow": true,
   "documentation": "https://github.com/darth3pio/feishin_ha/blob/main/README.md",
