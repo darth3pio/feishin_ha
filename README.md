@@ -1,8 +1,6 @@
 # Feishin Remote for Home Assistant
 
-[![hacs_badge](https://shields.io)](https://github.com)
-
-A custom Home Assistant integration that connects to the **[Feishin](https://github.com)** desktop music client over its built-in WebSocket Remote API, giving you full playback control, library browsing, track search, queue management, and metadata sync right from your Home Assistant dashboard.
+A custom Home Assistant integration that connects to the **[Feishin](https://github.com/jeffvli/feishin)** desktop music client over its built-in WebSocket Remote API, giving you full playback control, library browsing, track search, queue management, and metadata sync right from your Home Assistant dashboard.
 
 ## Features
 
@@ -24,7 +22,7 @@ A custom Home Assistant integration that connects to the **[Feishin](https://git
 
 1. Open **HACS** in Home Assistant.
 2. Click the three dots in the top-right corner and select **Custom repositories**.
-3. Add `https://github.com` with the category **Integration**.
+3. Add `https://github.com/darth3pio/feishin_ha` with the category **Integration**.
 4. Search for **Feishin Remote** in HACS, download it, and restart Home Assistant.
 
 ### Option 2: Manual Installation
