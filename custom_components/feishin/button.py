@@ -20,11 +20,11 @@ async def async_setup_entry(
             FeishinRemoveSelectedButton(entry, player),
             FeishinMoveBeforeTargetButton(entry, player),
             FeishinMoveToBottomButton(entry, player),
-            FeishinPlaySelectedNextButton(entry, player),
             FeishinPlaySearchResultButton(entry, player),
             FeishinQueueSearchResultButton(entry, player),
         ]
     )
+
 
 class FeishinRemoveSelectedButton(ButtonEntity):
     _attr_has_entity_name = True
@@ -58,6 +58,7 @@ class FeishinRemoveSelectedButton(ButtonEntity):
     @callback
     def _handle_player_update(self) -> None:
         self.async_write_ha_state()
+
 
 class FeishinMoveBeforeTargetButton(ButtonEntity):
     _attr_has_entity_name = True
@@ -93,6 +94,7 @@ class FeishinMoveBeforeTargetButton(ButtonEntity):
     def _handle_player_update(self) -> None:
         self.async_write_ha_state()
 
+
 class FeishinMoveToBottomButton(ButtonEntity):
     _attr_has_entity_name = True
     _attr_name = "Move Track to Bottom"
@@ -126,38 +128,6 @@ class FeishinMoveToBottomButton(ButtonEntity):
     def _handle_player_update(self) -> None:
         self.async_write_ha_state()
 
-class FeishinPlaySelectedNextButton(ButtonEntity):
-    _attr_has_entity_name = True
-    _attr_name = "Play Selected Track Next"
-    _attr_icon = "mdi:playlist-star"
-
-    def __init__(self, entry: ConfigEntry, player: Any) -> None:
-        self._player = player
-        self._attr_unique_id = f"{entry.entry_id}_play_selected_next"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, entry.entry_id)},
-        )
-
-    @property
-    def available(self) -> bool:
-        src = getattr(self._player, "_move_source_uid", None)
-        cur = getattr(self._player, "_current_queue_uid", None)
-        return bool(src and cur and src != cur)
-
-    async def async_press(self) -> None:
-        src = getattr(self._player, "_move_source_uid", None)
-        if src:
-            await self._player.async_move_queue_item_next(src)
-
-    async def async_added_to_hass(self) -> None:
-        self._player.register_listener(self._handle_player_update)
-
-    async def async_will_remove_from_hass(self) -> None:
-        self._player.unregister_listener(self._handle_player_update)
-
-    @callback
-    def _handle_player_update(self) -> None:
-        self.async_write_ha_state()
 
 class FeishinPlaySearchResultButton(ButtonEntity):
     _attr_has_entity_name = True
@@ -176,11 +146,14 @@ class FeishinPlaySearchResultButton(ButtonEntity):
         return bool(getattr(self._player, "_selected_search_id", None))
 
     async def async_press(self) -> None:
-        track_id = getattr(self._player, "_selected_search_id", None)
-        if track_id:
+        selected = getattr(self._player, "_selected_search_id", None)
+        if selected:
+            media_type, _, media_id = selected.partition(":")
+            if not media_id:
+                media_type, media_id = "track", selected
             await self._player.async_feishin_play_media(
-                media_type="track",
-                media_id=track_id,
+                media_type=media_type,
+                media_id=media_id,
                 play_type="now",
             )
 
@@ -193,6 +166,7 @@ class FeishinPlaySearchResultButton(ButtonEntity):
     @callback
     def _handle_player_update(self) -> None:
         self.async_write_ha_state()
+
 
 class FeishinQueueSearchResultButton(ButtonEntity):
     _attr_has_entity_name = True
@@ -211,11 +185,14 @@ class FeishinQueueSearchResultButton(ButtonEntity):
         return bool(getattr(self._player, "_selected_search_id", None))
 
     async def async_press(self) -> None:
-        track_id = getattr(self._player, "_selected_search_id", None)
-        if track_id:
+        selected = getattr(self._player, "_selected_search_id", None)
+        if selected:
+            media_type, _, media_id = selected.partition(":")
+            if not media_id:
+                media_type, media_id = "track", selected
             await self._player.async_feishin_play_media(
-                media_type="track",
-                media_id=track_id,
+                media_type=media_type,
+                media_id=media_id,
                 play_type="last",
             )
 

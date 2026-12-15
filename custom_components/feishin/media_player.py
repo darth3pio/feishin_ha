@@ -537,17 +537,36 @@ class FeishinMediaPlayer(MediaPlayerEntity):
             self._notify_state_updated()
             return
 
-        response = await self._rpc_request(
-            "tracks-request",
-            startIndex=0,
-            limit=30,
-            searchTerm=cleaned,
+        playlists_resp, tracks_resp = await asyncio.gather(
+            self._rpc_request(
+                "playlists-request",
+                startIndex=0,
+                limit=15,
+                searchTerm=cleaned,
+            ),
+            self._rpc_request(
+                "tracks-request",
+                startIndex=0,
+                limit=25,
+                searchTerm=cleaned,
+            ),
         )
-        items = response.get("items", [])
-        self._search_results = items if isinstance(items, list) else []
-        self._selected_search_id = (
-            self._search_results[0].get("id") if self._search_results else None
-        )
+
+        combined: list[dict] = []
+        for playlist in playlists_resp.get("items", []):
+            if isinstance(playlist, dict) and playlist.get("id"):
+                combined.append({**playlist, "_media_type": "playlist"})
+
+        for track in tracks_resp.get("items", []):
+            if isinstance(track, dict) and track.get("id"):
+                combined.append({**track, "_media_type": "track"})
+
+        self._search_results = combined
+        if combined:
+            first = combined[0]
+            self._selected_search_id = f"{first['_media_type']}:{first['id']}"
+        else:
+            self._selected_search_id = None
         self._notify_state_updated()
 
     async def async_browse_media(
@@ -763,13 +782,45 @@ class FeishinMediaPlayer(MediaPlayerEntity):
         if not term:
             return SearchMedia(result=results)
 
-        response = await self._rpc_request(
-            "tracks-request",
-            startIndex=0,
-            limit=30,
-            searchTerm=term,
+        playlists_resp, tracks_resp = await asyncio.gather(
+            self._rpc_request(
+                "playlists-request",
+                startIndex=0,
+                limit=15,
+                searchTerm=term,
+            ),
+            self._rpc_request(
+                "tracks-request",
+                startIndex=0,
+                limit=25,
+                searchTerm=term,
+            ),
         )
-        for track in response.get("items", []):
+
+        for playlist in playlists_resp.get("items", []):
+            playlist_id = playlist.get("id")
+            if not playlist_id:
+                continue
+            name = playlist.get("name", "Unknown Playlist")
+            song_count = playlist.get("songCount")
+            label = (
+                f"{name} ({song_count} tracks)"
+                if isinstance(song_count, int)
+                else name
+            )
+            results.append(
+                BrowseMedia(
+                    media_class=MediaClass.PLAYLIST,
+                    media_content_id=playlist_id,
+                    media_content_type=MediaType.PLAYLIST,
+                    title=label,
+                    can_play=True,
+                    can_expand=False,
+                    thumbnail=playlist.get("imageUrl"),
+                )
+            )
+
+        for track in tracks_resp.get("items", []):
             track_id = track.get("id")
             if not track_id:
                 continue
@@ -911,28 +962,6 @@ class FeishinMediaPlayer(MediaPlayerEntity):
         last_uid = self._queue_items[-1].get("uniqueId")
         if last_uid and last_uid != unique_id:
             await self.async_reorder_queue(unique_id, last_uid, "bottom")
-
-    async def async_move_queue_item_next(self, unique_id: str) -> None:
-        if not self._current_queue_uid or unique_id == self._current_queue_uid:
-            return
-        cur_idx = next(
-            (
-                i
-                for i, item in enumerate(self._queue_items)
-                if item.get("uniqueId") == self._current_queue_uid
-            ),
-            None,
-        )
-        if cur_idx is None:
-            return
-        if cur_idx + 1 < len(self._queue_items):
-            next_uid = self._queue_items[cur_idx + 1].get("uniqueId")
-            if next_uid and next_uid != unique_id:
-                await self.async_reorder_queue(unique_id, next_uid, "top")
-        else:
-            await self.async_reorder_queue(
-                unique_id, self._current_queue_uid, "bottom"
-            )
 
     async def async_set_favorite(self, favorite: bool) -> None:
         if self._song_id:

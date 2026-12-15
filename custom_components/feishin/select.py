@@ -24,6 +24,7 @@ async def async_setup_entry(
         ]
     )
 
+
 class FeishinQueueSelect(SelectEntity):
     _attr_has_entity_name = True
     _attr_name = "Queue Track"
@@ -93,6 +94,7 @@ class FeishinQueueSelect(SelectEntity):
     @callback
     def _handle_player_update(self) -> None:
         self.async_write_ha_state()
+
 
 class FeishinQueueMoveSourceSelect(SelectEntity):
     _attr_has_entity_name = True
@@ -166,6 +168,7 @@ class FeishinQueueMoveSourceSelect(SelectEntity):
     def _handle_player_update(self) -> None:
         self.async_write_ha_state()
 
+
 class FeishinQueueTargetSelect(SelectEntity):
     _attr_has_entity_name = True
     _attr_name = "Move Track Target"
@@ -232,6 +235,7 @@ class FeishinQueueTargetSelect(SelectEntity):
     def _handle_player_update(self) -> None:
         self.async_write_ha_state()
 
+
 class FeishinSearchResultsSelect(SelectEntity):
     _attr_has_entity_name = True
     _attr_name = "Search Results"
@@ -249,15 +253,22 @@ class FeishinSearchResultsSelect(SelectEntity):
         for idx, item in enumerate(
             getattr(self._player, "_search_results", []), start=1
         ):
-            track_id = item.get("id")
-            if not track_id:
+            item_id = item.get("id")
+            if not item_id:
                 continue
-            title = item.get("name") or "Unknown Track"
-            artist = item.get("artistName") or "Unknown Artist"
-            album = item.get("album") or ""
-            suffix = f" ({album})" if album else ""
-            label = f"{idx}. {title} — {artist}{suffix}"
-            mapping[label] = track_id
+            media_type = item.get("_media_type", "track")
+            if media_type == "playlist":
+                name = item.get("name") or "Unknown Playlist"
+                song_count = item.get("songCount")
+                suffix = f" ({song_count} tracks)" if isinstance(song_count, int) else ""
+                label = f"{idx}. [Playlist] {name}{suffix}"
+            else:
+                title = item.get("name") or "Unknown Track"
+                artist = item.get("artistName") or "Unknown Artist"
+                album = item.get("album") or ""
+                suffix = f" ({album})" if album else ""
+                label = f"{idx}. [Track] {title} — {artist}{suffix}"
+            mapping[label] = f"{media_type}:{item_id}"
         return mapping
 
     @property
@@ -276,8 +287,8 @@ class FeishinSearchResultsSelect(SelectEntity):
             return "No search results"
 
         selected_id = getattr(self._player, "_selected_search_id", None)
-        for label, track_id in option_map.items():
-            if track_id == selected_id:
+        for label, item_key in option_map.items():
+            if item_key == selected_id:
                 return label
 
         first_label = next(iter(option_map))
