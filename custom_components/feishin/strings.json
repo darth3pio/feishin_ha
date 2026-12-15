@@ -2,10 +2,20 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to Feishin",
-        "description": "Enter your Feishin Remote Control host details. Leave username and password blank if authentication is disabled.",
+        "title": "Connect to Feishin Remote",
+        "description": "Enter your computer's device name (e.g., DESKTOP-PC), mDNS hostname, or IP address.",
         "data": {
-          "host": "Host / IP Address",
+          "host": "Device Name, mDNS (.local), or IP Address",
+          "port": "Port",
+          "username": "Username (optional)",
+          "password": "Password (optional)"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Feishin Remote",
+        "description": "Update your computer's device name (e.g., DESKTOP-PC), mDNS hostname, or IP address.",
+        "data": {
+          "host": "Device Name, mDNS (.local), or IP Address",
           "port": "Port",
           "username": "Username (optional)",
           "password": "Password (optional)"
@@ -13,27 +23,10 @@
       }
     },
     "error": {
-      "cannot_connect": "Unable to connect to Feishin WebSocket server. Verify the host, port, and that Feishin is open."
+      "cannot_connect": "Unable to connect to Feishin. Ensure Remote Control is enabled on your computer and the device name or IP is reachable."
     },
     "abort": {
-      "already_configured": "This Feishin instance is already configured."
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Update Feishin Connection",
-        "description": "Modify host, port, or credentials. Clear username and password to disable authentication.",
-        "data": {
-          "host": "Host / IP Address",
-          "port": "Port",
-          "username": "Username (optional)",
-          "password": "Password (optional)"
-        }
-      }
-    },
-    "error": {
-      "cannot_connect": "Unable to connect to Feishin WebSocket server. Verify the host, port, and that Feishin is open."
+      "reconfigure_successful": "Feishin Remote configuration updated."
     }
   }
 }

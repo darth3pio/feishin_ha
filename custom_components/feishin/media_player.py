@@ -58,6 +58,14 @@ HA_TO_FEISHIN_REPEAT = {
     RepeatMode.OFF: "none",
 }
 
+
+def _candidate_ws_urls(raw_host: str, port: int) -> list[str]:
+    cleaned = raw_host.strip().rstrip(".")
+    if "." not in cleaned and ":" not in cleaned:
+        return [f"ws://{cleaned}:{port}/", f"ws://{cleaned}.local:{port}/"]
+    return [f"ws://{cleaned}:{port}/"]
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -97,6 +105,7 @@ async def async_setup_entry(
         "async_reorder_queue",
     )
 
+
 class FeishinMediaPlayer(MediaPlayerEntity):
     _attr_has_entity_name = True
     _attr_name = None
@@ -109,7 +118,7 @@ class FeishinMediaPlayer(MediaPlayerEntity):
         host = entry.data[CONF_HOST]
         port = entry.data[CONF_PORT]
 
-        self._ws_url = f"ws://{host}:{port}/"
+        self._ws_urls = _candidate_ws_urls(host, port)
         self._username = entry.data.get(CONF_USERNAME, "")
         self._password = entry.data.get(CONF_PASSWORD, "")
         self._ws: aiohttp.ClientWebSocketResponse | None = None
@@ -249,9 +258,12 @@ class FeishinMediaPlayer(MediaPlayerEntity):
 
     async def _ws_loop(self) -> None:
         session = async_get_clientsession(self.hass)
+        url_index = 0
         while True:
+            ws_url = self._ws_urls[url_index % len(self._ws_urls)]
+            url_index += 1
             try:
-                async with session.ws_connect(self._ws_url, heartbeat=15) as ws:
+                async with session.ws_connect(ws_url, heartbeat=15) as ws:
                     self._ws = ws
                     if self._username and self._password:
                         token = base64.b64encode(
@@ -282,7 +294,9 @@ class FeishinMediaPlayer(MediaPlayerEntity):
                 break
             except Exception as err:
                 _LOGGER.debug(
-                    "Feishin connection lost (%s), retrying in 10s", err
+                    "Feishin connection lost on %s (%s), retrying in 10s",
+                    ws_url,
+                    err,
                 )
             finally:
                 self._ws = None

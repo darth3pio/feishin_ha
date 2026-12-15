@@ -1,139 +1,126 @@
 import asyncio
-import base64
-import json
-import voluptuous as vol
+from typing import Any
 
-from homeassistant import config_entries
-from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import FlowResult
+import voluptuous as vol
+from homeassistant.config_entries import (ConfigEntry, ConfigFlow,
+                                          ConfigFlowResult)
+from homeassistant.const import (CONF_HOST, CONF_PASSWORD, CONF_PORT,
+                                 CONF_USERNAME)
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import DOMAIN
-
-STEP_USER_DATA_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_HOST): str,
-        vol.Required(CONF_PORT, default=4333): int,
-        vol.Optional(CONF_USERNAME, default=""): str,
-        vol.Optional(CONF_PASSWORD, default=""): str,
-    }
-)
+from .const import DEFAULT_PORT, DOMAIN
 
 
-async def _test_connection(
-    hass: HomeAssistant, host: str, port: int, username: str, password: str
-) -> None:
-    ws_url = f"ws://{host}:{port}/"
-    session = async_get_clientsession(hass)
-    async with asyncio.timeout(5):
-        async with session.ws_connect(ws_url) as ws:
-            if username and password:
-                token = base64.b64encode(
-                    f"{username}:{password}".encode()
-                ).decode()
-                await ws.send_str(
-                    json.dumps(
-                        {"event": "authenticate", "header": f"Basic {token}"}
-                    )
-                )
+def _candidate_hosts(raw_host: str) -> list[str]:
+    cleaned = raw_host.strip().rstrip(".")
+    if not cleaned:
+        return []
+    if "." not in cleaned and ":" not in cleaned:
+        return [cleaned, f"{cleaned}.local"]
+    return [cleaned]
 
 
-class FeishinConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class FeishinConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
-    @staticmethod
-    @callback
-    def async_get_options_flow(
-        config_entry: config_entries.ConfigEntry,
-    ) -> config_entries.OptionsFlow:
-        return FeishinOptionsFlowHandler()
+    async def _async_resolve_working_host(
+        self, raw_host: str, port: int
+    ) -> str | None:
+        session = async_get_clientsession(self.hass)
+        for candidate in _candidate_hosts(raw_host):
+            try:
+                async with asyncio.timeout(3):
+                    async with session.ws_connect(
+                        f"ws://{candidate}:{port}/"
+                    ):
+                        return candidate
+            except Exception:
+                continue
+        return None
 
     async def async_step_user(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            host = user_input[CONF_HOST].strip()
+            raw_host = user_input[CONF_HOST].strip()
             port = user_input[CONF_PORT]
-            username = user_input.get(CONF_USERNAME, "").strip()
-            password = user_input.get(CONF_PASSWORD, "")
+            resolved_host = await self._async_resolve_working_host(
+                raw_host, port
+            )
 
-            await self.async_set_unique_id(f"{host}:{port}")
-            self._abort_if_unique_id_configured()
-
-            try:
-                await _test_connection(self.hass, host, port, username, password)
-            except Exception:
+            if resolved_host is None:
                 errors["base"] = "cannot_connect"
             else:
+                display_name = raw_host.removesuffix(".local")
                 return self.async_create_entry(
-                    title=f"Feishin ({host}:{port})",
+                    title=f"Feishin ({display_name})",
                     data={
-                        CONF_HOST: host,
+                        CONF_HOST: resolved_host,
                         CONF_PORT: port,
-                        CONF_USERNAME: username,
-                        CONF_PASSWORD: password,
+                        CONF_USERNAME: user_input.get(CONF_USERNAME, ""),
+                        CONF_PASSWORD: user_input.get(CONF_PASSWORD, ""),
                     },
                 )
 
         return self.async_show_form(
             step_id="user",
-            data_schema=STEP_USER_DATA_SCHEMA,
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_HOST): str,
+                    vol.Required(CONF_PORT, default=DEFAULT_PORT): int,
+                    vol.Optional(CONF_USERNAME, default=""): str,
+                    vol.Optional(CONF_PASSWORD, default=""): str,
+                }
+            ),
             errors=errors,
         )
 
-
-class FeishinOptionsFlowHandler(config_entries.OptionsFlow):
-    async def async_step_init(
-        self, user_input: dict | None = None
-    ) -> FlowResult:
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        entry: ConfigEntry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            host = user_input[CONF_HOST].strip()
+            raw_host = user_input[CONF_HOST].strip()
             port = user_input[CONF_PORT]
-            username = user_input.get(CONF_USERNAME, "").strip()
-            password = user_input.get(CONF_PASSWORD, "")
+            resolved_host = await self._async_resolve_working_host(
+                raw_host, port
+            )
 
-            try:
-                await _test_connection(self.hass, host, port, username, password)
-            except Exception:
+            if resolved_host is None:
                 errors["base"] = "cannot_connect"
             else:
-                new_title = self.config_entry.title
-                if new_title.startswith("Feishin (") and new_title.endswith(")"):
-                    new_title = f"Feishin ({host}:{port})"
-
-                self.hass.config_entries.async_update_entry(
-                    self.config_entry,
-                    title=new_title,
-                    data={
-                        CONF_HOST: host,
+                display_name = raw_host.removesuffix(".local")
+                return self.async_update_reload_and_abort(
+                    entry,
+                    title=f"Feishin ({display_name})",
+                    data_updates={
+                        CONF_HOST: resolved_host,
                         CONF_PORT: port,
-                        CONF_USERNAME: username,
-                        CONF_PASSWORD: password,
+                        CONF_USERNAME: user_input.get(CONF_USERNAME, ""),
+                        CONF_PASSWORD: user_input.get(CONF_PASSWORD, ""),
                     },
                 )
-                return self.async_create_entry(title="", data={})
 
-        current = self.config_entry.data
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_HOST, default=current.get(CONF_HOST, "")): str,
-                vol.Required(CONF_PORT, default=current.get(CONF_PORT, 4333)): int,
-                vol.Optional(
-                    CONF_USERNAME, default=current.get(CONF_USERNAME, "")
-                ): str,
-                vol.Optional(
-                    CONF_PASSWORD, default=current.get(CONF_PASSWORD, "")
-                ): str,
-            }
-        )
-
+        default_host = entry.data.get(CONF_HOST, "").removesuffix(".local")
         return self.async_show_form(
-            step_id="init",
-            data_schema=schema,
+            step_id="reconfigure",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_HOST, default=default_host): str,
+                    vol.Required(
+                        CONF_PORT, default=entry.data.get(CONF_PORT, DEFAULT_PORT)
+                    ): int,
+                    vol.Optional(
+                        CONF_USERNAME, default=entry.data.get(CONF_USERNAME, "")
+                    ): str,
+                    vol.Optional(
+                        CONF_PASSWORD, default=entry.data.get(CONF_PASSWORD, "")
+                    ): str,
+                }
+            ),
             errors=errors,
         )

@@ -15,6 +15,7 @@ A custom Home Assistant integration that connects to the **[Feishin](https://git
 1. Open **Feishin** on your desktop.
 2. Go to **Settings → Window → Remote**.
 3. Enable **Remote Control**, note the **Port** (default `4333`), and optionally set a **Username** and **Password**.
+4. Note your computer's device name (e.g., `DESKTOP-PC`) or mDNS hostname (e.g., `DESKTOP-PC.local`) so Home Assistant can reconnect automatically even if your router assigns a new IP address.
 
 ## Installation
 
@@ -34,7 +35,8 @@ A custom Home Assistant integration that connects to the **[Feishin](https://git
 
 1. In Home Assistant, go to **Settings → Devices & Services**.
 2. Click **+ Add Integration** and search for **Feishin Remote**.
-3. Enter your Feishin machine's **Host / IP Address**, **Port** (`4333`), and optional **Username** / **Password**.
+3. Enter your computer's **Device Name** (e.g., `DESKTOP-PC`), **mDNS hostname** (e.g., `DESKTOP-PC.local`), or **IP Address**, along with the **Port** (`4333`) and optional **Username** / **Password**.
+4. To update the host, port, or credentials later without removing the integration, open the **Feishin Remote** integration page, click the three-dot menu, and select **Reconfigure**.
 
 ## Custom Services
 
