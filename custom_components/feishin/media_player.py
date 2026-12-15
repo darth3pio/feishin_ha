@@ -537,22 +537,32 @@ class FeishinMediaPlayer(MediaPlayerEntity):
             self._notify_state_updated()
             return
 
-        playlists_resp, tracks_resp = await asyncio.gather(
+        albums_resp, playlists_resp, tracks_resp = await asyncio.gather(
+            self._rpc_request(
+                "albums-request",
+                startIndex=0,
+                limit=10,
+                searchTerm=cleaned,
+            ),
             self._rpc_request(
                 "playlists-request",
                 startIndex=0,
-                limit=15,
+                limit=10,
                 searchTerm=cleaned,
             ),
             self._rpc_request(
                 "tracks-request",
                 startIndex=0,
-                limit=25,
+                limit=20,
                 searchTerm=cleaned,
             ),
         )
 
         combined: list[dict] = []
+        for album in albums_resp.get("items", []):
+            if isinstance(album, dict) and album.get("id"):
+                combined.append({**album, "_media_type": "album"})
+
         for playlist in playlists_resp.get("items", []):
             if isinstance(playlist, dict) and playlist.get("id"):
                 combined.append({**playlist, "_media_type": "playlist"})
@@ -782,20 +792,50 @@ class FeishinMediaPlayer(MediaPlayerEntity):
         if not term:
             return SearchMedia(result=results)
 
-        playlists_resp, tracks_resp = await asyncio.gather(
+        albums_resp, playlists_resp, tracks_resp = await asyncio.gather(
+            self._rpc_request(
+                "albums-request",
+                startIndex=0,
+                limit=10,
+                searchTerm=term,
+            ),
             self._rpc_request(
                 "playlists-request",
                 startIndex=0,
-                limit=15,
+                limit=10,
                 searchTerm=term,
             ),
             self._rpc_request(
                 "tracks-request",
                 startIndex=0,
-                limit=25,
+                limit=20,
                 searchTerm=term,
             ),
         )
+
+        for album in albums_resp.get("items", []):
+            album_id = album.get("id")
+            if not album_id:
+                continue
+            artist = album.get("albumArtistName", "Unknown Artist")
+            name = album.get("name", "Unknown Album")
+            year = album.get("releaseYear")
+            label = (
+                f"{artist} - {name} ({year})"
+                if year
+                else f"{artist} - {name}"
+            )
+            results.append(
+                BrowseMedia(
+                    media_class=MediaClass.ALBUM,
+                    media_content_id=album_id,
+                    media_content_type=MediaType.ALBUM,
+                    title=label,
+                    can_play=True,
+                    can_expand=False,
+                    thumbnail=album.get("imageUrl"),
+                )
+            )
 
         for playlist in playlists_resp.get("items", []):
             playlist_id = playlist.get("id")

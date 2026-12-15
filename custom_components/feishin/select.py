@@ -250,6 +250,7 @@ class FeishinSearchResultsSelect(SelectEntity):
 
     def _build_option_map(self) -> dict[str, str]:
         mapping: dict[str, str] = {}
+        seen: dict[str, int] = {}
         for idx, item in enumerate(
             getattr(self._player, "_search_results", []), start=1
         ):
@@ -257,17 +258,31 @@ class FeishinSearchResultsSelect(SelectEntity):
             if not item_id:
                 continue
             media_type = item.get("_media_type", "track")
-            if media_type == "playlist":
+            if media_type == "album":
+                name = item.get("name") or "Unknown Album"
+                artist = item.get("albumArtistName") or "Unknown Artist"
+                year = item.get("releaseYear")
+                suffix = f" ({year})" if year else ""
+                base_label = f"{idx}. [Album] {name} — {artist}{suffix}"
+            elif media_type == "playlist":
                 name = item.get("name") or "Unknown Playlist"
                 song_count = item.get("songCount")
-                suffix = f" ({song_count} tracks)" if isinstance(song_count, int) else ""
-                label = f"{idx}. [Playlist] {name}{suffix}"
+                suffix = (
+                    f" ({song_count} tracks)"
+                    if isinstance(song_count, int)
+                    else ""
+                )
+                base_label = f"{idx}. [Playlist] {name}{suffix}"
             else:
                 title = item.get("name") or "Unknown Track"
                 artist = item.get("artistName") or "Unknown Artist"
                 album = item.get("album") or ""
                 suffix = f" ({album})" if album else ""
-                label = f"{idx}. [Track] {title} — {artist}{suffix}"
+                base_label = f"{idx}. [Track] {title} — {artist}{suffix}"
+
+            count = seen.get(base_label, 0) + 1
+            seen[base_label] = count
+            label = base_label if count == 1 else f"{base_label} ({count})"
             mapping[label] = f"{media_type}:{item_id}"
         return mapping
 
