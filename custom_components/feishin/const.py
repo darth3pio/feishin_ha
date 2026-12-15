@@ -1,1 +1,2 @@
 DOMAIN = "feishin"
+DEFAULT_PORT = 4333
