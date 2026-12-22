@@ -1,12 +1,12 @@
 # Feishin Remote for Home Assistant
 
-A custom Home Assistant integration that connects to the **[Feishin](https://github.com/jeffvli/feishin)** desktop music client over its built-in WebSocket Remote API, giving you full playback control, library browsing, track search, queue management, and metadata sync right from your Home Assistant dashboard.
+A custom Home Assistant integration that connects to the **[Feishin](https://github.com)** desktop music client over its built-in WebSocket Remote API, giving you full playback control, library browsing, library search, queue management, and metadata sync right from your Home Assistant dashboard.
 
 ## Features
 
 - **Full Media Player Control:** Play, pause, skip next/previous, seek, volume control, shuffle, and repeat modes with live album art and track progress.
-- **Library Browser & Search:** Browse your albums, playlists, and tracks directly inside Home Assistant's Media Browser, or search tracks from a dedicated text input and play/queue results with one click.
-- **Interactive Queue Management:** Jump to any track in the current queue (`Queue Track`), reorder tracks without interrupting active playback (`Move Track Source` + `Move Track Target` with `Move Before Target`, `Play Selected Track Next`, `Move Track to Bottom`), or remove items (`Remove Selected Track`).
+- **Library Browser & Search:** Browse your albums, playlists, and tracks directly inside Home Assistant's Media Browser, or search across albums, playlists, and tracks from a dedicated text input and play or queue results with one click.
+- **Interactive Queue Management:** Jump to any track in the current queue (`Queue Track`), reorder tracks without interrupting active playback (`Move Track Source` + `Move Track Target` with `Move Before Target` and `Move Track to Bottom`), or remove items (`Remove Selected Track`).
 - **Favorites & Ratings Sync:** Toggle track favorites (`switch`) and adjust 0–5 star ratings (`number`) synced in real time with Feishin.
 - **Extra State Attributes & Sensors:** Exposes queue length, queue index, up-next track, radio status, and Feishin's dynamic dark/light album accent hex colors for custom dashboard theming.
 
@@ -23,7 +23,7 @@ A custom Home Assistant integration that connects to the **[Feishin](https://git
 
 1. Open **HACS** in Home Assistant.
 2. Click the three dots in the top-right corner and select **Custom repositories**.
-3. Add `https://github.com/darth3pio/feishin_ha` with the category **Integration**.
+3. Add `https://github.com` with the category **Integration**.
 4. Search for **Feishin Remote** in HACS, download it, and restart Home Assistant.
 
 ### Option 2: Manual Installation
@@ -38,8 +38,26 @@ A custom Home Assistant integration that connects to the **[Feishin](https://git
 3. Enter your computer's **Device Name** (e.g., `DESKTOP-PC`), **mDNS hostname** (e.g., `DESKTOP-PC.local`), or **IP Address**, along with the **Port** (`4333`) and optional **Username** / **Password**.
 4. To update the host, port, or credentials later without removing the integration, open the **Feishin Remote** integration page, click the three-dot menu, and select **Reconfigure**.
 
-## Custom Services
+## Entities Created
 
-- `feishin.play_media` — Play or enqueue a `track`, `album`, or `playlist` ID with `play_type` (`now`, `shuffle`, `next`, `nextShuffle`, `last`, `lastShuffle`).
-- `feishin.remove_from_queue` — Remove a queue item by its `unique_id`.
-- `feishin.reorder_queue` — Move a queue item (`unique_id`) before or after (`edge`: `top` or `bottom`) a target item (`target_unique_id`).
+| Platform | Name | What It Does |
+| :--- | :--- | :--- |
+| `media_player` | Feishin Remote | Main playback controls, album art, progress bar, Media Browser, and state attributes. |
+| `sensor` | Queue | Shows total tracks in the queue, plus `queue_index`, `next_track`, and the full `items` list in attributes. |
+| `switch` | Favorite | Toggle favorite status for the currently playing track. |
+| `number` | Rating | Adjust the `0`–`5` star rating for the currently playing track. |
+| `button` | Start Track Radio | Start an instant radio mix seeded from the currently playing track. |
+| `select` | Target Playlist | Choose a destination playlist for adding tracks. |
+| `button` | Add Track to Playlist | Add the currently playing track to the playlist selected in **Target Playlist**. |
+| `text` | Search Library | Type a search query to look up albums, playlists, tracks, and radio stations. |
+| `select` | Search Results | Pick an album, playlist, track, or radio station returned by **Search Library**. |
+| `button` | Play Search Result | Immediately play the item chosen in **Search Results**. |
+| `button` | Queue Search Result | Append the item chosen in **Search Results** to the end of the queue. |
+| `button` | Add Search Result to Playlist | Add the searched track selected in **Search Results** to **Target Playlist**. |
+| `select` | Queue Track | View the active queue and jump playback to any queued track. |
+| `select` | Move Track Source | Choose a queued track to reorder or remove. |
+| `select` | Move Track Target | Choose the destination track for reordering. |
+| `button` | Move Before Target | Move **Move Track Source** directly above **Move Track Target**. |
+| `button` | Move Track to Bottom | Move **Move Track Source** to the end of the queue. |
+| `button` | Remove Selected Track | Remove **Move Track Source** from the queue. |
+| `button` | Clear Queue | Clear all tracks from the active queue. |

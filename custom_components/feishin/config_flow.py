@@ -1,3 +1,5 @@
+"""Config flow and reconfigure flow for the Feishin integration."""
+
 import asyncio
 from typing import Any
 
@@ -12,6 +14,7 @@ from .const import DEFAULT_PORT, DOMAIN
 
 
 def _candidate_hosts(raw_host: str) -> list[str]:
+    """Return ordered host candidates, appending .local for bare hostnames."""
     cleaned = raw_host.strip().rstrip(".")
     if not cleaned:
         return []
@@ -21,11 +24,14 @@ def _candidate_hosts(raw_host: str) -> list[str]:
 
 
 class FeishinConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle initial setup and in-place reconfiguration for Feishin."""
+
     VERSION = 1
 
     async def _async_resolve_working_host(
         self, raw_host: str, port: int
     ) -> str | None:
+        """Probe candidate hosts via WebSocket and return the first reachable host."""
         session = async_get_clientsession(self.hass)
         for candidate in _candidate_hosts(raw_host):
             try:
@@ -41,6 +47,7 @@ class FeishinConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Handle the initial user setup step and validate the WebSocket connection."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -80,6 +87,7 @@ class FeishinConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Allow updating host, port, or credentials in place without removing the device."""
         entry: ConfigEntry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
 

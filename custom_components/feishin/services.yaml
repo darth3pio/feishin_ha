@@ -1,3 +1,8 @@
+# Home Assistant service definitions for the Feishin integration.
+# Registered in media_player.py (async_setup_entry) and handled by FeishinMediaPlayer.
+
+# Triggers Feishin's play-track, play-album, or play-playlist WebSocket events.
+# Handled by: FeishinMediaPlayer.async_feishin_play_media
 play_media:
   name: Play media
   description: Play or enqueue a track, album, or playlist in Feishin.
@@ -19,11 +24,14 @@ play_media:
               value: album
             - label: Playlist
               value: playlist
+            - label: Radio Station
+              value: radio
+
     media_id:
       name: Media ID
       description: The Feishin/Navidrome/Jellyfin ID of the item.
       required: true
-      example: "4821"
+      example: "3aedtoxgYDH8E81obAw2KB"
       selector:
         text:
     play_type:
@@ -47,6 +55,9 @@ play_media:
             - label: Shuffle to End of Queue
               value: lastShuffle
 
+# Removes a specific track from the active queue using its session uniqueId
+# (visible in the sensor.feishin_queue `items` attribute).
+# Handled by: FeishinMediaPlayer.async_remove_from_queue
 remove_from_queue:
   name: Remove from queue
   description: Remove a single track from the Feishin queue by its queue uniqueId.
@@ -59,10 +70,13 @@ remove_from_queue:
       name: Queue Item Unique ID
       description: The uniqueId of the queue item to remove.
       required: true
-      example: "abc123def456"
+      example: "KuRAMT0YvHQ6ZCm1J9HJ4"
       selector:
         text:
 
+# Moves a queued track above or below another queued track while preserving
+# active playback position and shuffle state.
+# Handled by: FeishinMediaPlayer.async_reorder_queue
 reorder_queue:
   name: Reorder queue
   description: Move a queued track relative to another track in the Feishin queue.
