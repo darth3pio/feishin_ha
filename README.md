@@ -1,6 +1,6 @@
 # Feishin Remote for Home Assistant
 
-A custom Home Assistant integration that connects to the **[Feishin](https://github.com)** desktop music client over its built-in WebSocket Remote API, giving you full playback control, library browsing, library search, queue management, and metadata sync right from your Home Assistant dashboard.
+A custom Home Assistant integration that connects to the **[Feishin](https://github.com/jeffvli/feishin)** desktop music client over its built-in WebSocket Remote API, giving you full playback control, library browsing, library search, queue management, and metadata sync right from your Home Assistant dashboard.
 
 ## Features
 
