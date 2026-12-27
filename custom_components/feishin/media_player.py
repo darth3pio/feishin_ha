@@ -211,9 +211,10 @@ class FeishinMediaPlayer(MediaPlayerEntity):
             listener()
 
     @property
-    def extra_state_attributes(self) -> dict[str, bool | int | str | None]:
-        """Expose queue, favorite, rating, radio, and theme accent attributes."""
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose queue, favorite, rating, radio, playlists, search, and accent attributes."""
         return {
+            "app_name": "Feishin",
             "track_loaded": self._has_track_loaded,
             "is_favorite": self._is_favorite,
             "rating": self._rating,
@@ -221,10 +222,22 @@ class FeishinMediaPlayer(MediaPlayerEntity):
             "queue_index": self._queue_index,
             "next_track": self._next_track,
             "radio_active": self._radio_active,
+            "radio_station": self._radio_station,
             "accent_color_dark": self._accent_dark,
             "accent_color_light": self._accent_light,
-            "radio_active": self._radio_active,
-            "radio_station": self._radio_station,
+            "playlists": [
+                {"id": pl["id"], "name": pl.get("name", "Unknown")}
+                for pl in self._playlists
+            ],
+            "search_results": [
+                {
+                    "key": f"{item.get('_media_type', 'track')}:{item['id']}",
+                    "label": f"[{item.get('_media_type', 'track').title()}] {item.get('name', 'Unknown')}"
+                    + (f" — {item['artistName']}" if item.get("artistName") else ""),
+                }
+                for item in self._search_results
+                if item.get("id")
+            ],
         }
 
     def _sync_player_state(self) -> None:

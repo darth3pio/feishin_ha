@@ -61,3 +61,16 @@ A custom Home Assistant integration that connects to the **[Feishin](https://git
 | `button` | Move Track to Bottom | Move **Move Track Source** to the end of the queue. |
 | `button` | Remove Selected Track | Remove **Move Track Source** from the queue. |
 | `button` | Clear Queue | Clear all tracks from the active queue. |
+
+## Custom Tile Features
+
+Feishin Remote automatically registers four custom Lovelace Tile card features for your `media_player` entity—no manual dashboard resource configuration required.
+
+To add them, edit any **Tile** card linked to your Feishin media player, open the **Features** menu, and select **Add Feature**:
+
+| Feature Name | YAML Type | What It Does |
+| :--- | :--- | :--- |
+| **Feishin Seek Bar** | `custom:feishin-seek-feature` | Interactive progress bar themed with Feishin's dynamic album accent color, featuring a hover/scrub timestamp preview and a clickable end-time toggle (total duration vs. remaining time). |
+| **Feishin Rating & Favourite** | `custom:feishin-rating-favorite-feature` | Combined 1–5 star rating selector (click the active star again to clear) and track favourite toggle. |
+| **Feishin Playlist Selector** | `custom:feishin-playlist-feature` | Dropdown menu listing your Feishin playlists to start playback immediately with one tap. |
+| **Feishin Search & Queue** | `custom:feishin-search-feature` | Inline search bar that queries your albums, playlists, tracks, and radio stations, revealing a result picker with **Play Now** and **Add to Queue** buttons. |
