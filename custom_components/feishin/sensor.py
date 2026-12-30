@@ -53,6 +53,7 @@ class FeishinQueueSensor(SensorEntity):
                     "artist": item.get("artistName"),
                     "album": item.get("album"),
                     "unique_id": item.get("uniqueId"),
+                    "image_url": item.get("imageUrl"),
                 }
                 for item in self._player._queue_items
             ],
