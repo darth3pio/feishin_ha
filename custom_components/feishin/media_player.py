@@ -234,6 +234,7 @@ class FeishinMediaPlayer(MediaPlayerEntity):
                     "key": f"{item.get('_media_type', 'track')}:{item['id']}",
                     "label": f"[{item.get('_media_type', 'track').title()}] {item.get('name', 'Unknown')}"
                     + (f" — {item['artistName']}" if item.get("artistName") else ""),
+                    "image_url": item.get("imageUrl"),
                 }
                 for item in self._search_results
                 if item.get("id")
